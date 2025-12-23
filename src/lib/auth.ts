@@ -15,10 +15,9 @@ export type UserProfile = {
   id: string;
   displayName: string;
   email: string;
-  photoURL?: string;
+  photoURL?: string | null;
   createdAt: any; // Firestore Timestamp
   targetBand?: number;
   level?: 'Beginner' | 'Intermediate' | 'Advanced';
   isPremium?: boolean;
 };
-

@@ -32,10 +32,10 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (userProfile) {
-      setDisplayName(userProfile.displayName || '');
+      setDisplayName(userProfile.displayName || firebaseUser?.displayName || '');
       setTargetBand(userProfile.targetBand || '');
       setLevel(userProfile.level || '');
-    } else if(firebaseUser) {
+    } else if (firebaseUser) {
       setDisplayName(firebaseUser.displayName || '');
     }
   }, [userProfile, firebaseUser]);
@@ -47,13 +47,13 @@ export default function ProfilePage() {
     
     setIsSaving(true);
     
-    const updatedProfileData = {
-        displayName,
-        email: userProfile?.email || firebaseUser.email,
-        photoURL: userProfile?.photoURL || firebaseUser.photoURL,
+    const updatedProfileData: Omit<UserProfile, 'id'> = {
+        displayName: displayName,
+        email: firebaseUser.email!,
+        photoURL: firebaseUser.photoURL,
         createdAt: userProfile?.createdAt || serverTimestamp(),
-        targetBand: Number(targetBand),
-        level,
+        targetBand: Number(targetBand) || undefined,
+        level: (level as UserProfile['level']) || undefined,
         isPremium: userProfile?.isPremium || false,
     };
 
@@ -132,12 +132,12 @@ export default function ProfilePage() {
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="name">Full Name</Label>
-                            <Input id="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+                            <Input id="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} disabled={isSaving} />
                         </div>
                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
                                 <Label htmlFor="level">Current Skill Level</Label>
-                                <Select value={level} onValueChange={setLevel}>
+                                <Select value={level} onValueChange={setLevel} disabled={isSaving}>
                                 <SelectTrigger id="level">
                                     <SelectValue placeholder="Select your level" />
                                 </SelectTrigger>
@@ -150,7 +150,7 @@ export default function ProfilePage() {
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="target-score">Target Band Score</Label>
-                                <Input id="target-score" type="number" step="0.5" value={targetBand} onChange={(e) => setTargetBand(e.target.value)} placeholder="e.g., 7.5" />
+                                <Input id="target-score" type="number" step="0.5" value={targetBand} onChange={(e) => setTargetBand(e.target.value)} placeholder="e.g., 7.5" disabled={isSaving}/>
                             </div>
                          </div>
                     </>
