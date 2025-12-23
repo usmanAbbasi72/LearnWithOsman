@@ -37,10 +37,12 @@ const prompt = ai.definePrompt({
   prompt: `You are an IELTS examiner. You will receive a {{submissionType}} submission from a student and provide a band score (0-9) and feedback on areas for improvement.
 
   Here is the submission:
-  {{#if (eq submissionType \"speaking\")}}
-  {{media url=submissionContent}}
-  {{else}}
-  {{{submissionContent}}}
+  {{#if submissionContent}}
+    {{#if (eq submissionType "speaking")}}
+      {{media url=submissionContent}}
+    {{else}}
+      {{{submissionContent}}}
+    {{/if}}
   {{/if}}
   
   Provide the band score and feedback in a structured format.

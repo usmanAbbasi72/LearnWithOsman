@@ -37,8 +37,8 @@ const prompt = ai.definePrompt({
 
   Here's the conversation history:
   {{#each conversationHistory}}
-    {{#if (eq role \"user\")}}User: {{content}}{{/if}}
-    {{#if (eq role \"assistant\")}}Assistant: {{content}}{{/if}}
+    {{#if (eq role "user")}}User: {{content}}{{/if}}
+    {{#if (eq role "assistant")}}Assistant: {{content}}{{/if}}
   {{/each}}
 
   User Input: {{{userInput}}}
