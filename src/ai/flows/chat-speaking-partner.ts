@@ -11,12 +11,14 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-const ChatSpeakingPartnerInputSchema = z.object({
-  userInput: z.string().describe('The user input to the AI speaking partner.'),
-  conversationHistory: z.array(z.object({
+const ChatMessageSchema = z.object({
     role: z.enum(['user', 'assistant']),
     content: z.string(),
-  })).optional().describe('The conversation history between the user and the AI.'),
+});
+
+const ChatSpeakingPartnerInputSchema = z.object({
+  userInput: z.string().describe('The user input to the AI speaking partner.'),
+  conversationHistory: z.array(ChatMessageSchema).optional().describe('The conversation history between the user and the AI.'),
 });
 export type ChatSpeakingPartnerInput = z.infer<typeof ChatSpeakingPartnerInputSchema>;
 
@@ -43,7 +45,7 @@ const prompt = ai.definePrompt({
 
   User Input: {{{userInput}}}
 
-  Assistant:`, // The prompt should use the conversation history to maintain context
+  Assistant:`,
 });
 
 const chatSpeakingPartnerFlow = ai.defineFlow(

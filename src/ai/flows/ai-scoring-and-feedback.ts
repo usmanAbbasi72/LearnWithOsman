@@ -17,6 +17,7 @@ import {z} from 'genkit';
 const AIScoringAndFeedbackInputSchema = z.object({
   submissionType: z.enum(['speaking', 'writing']).describe('The type of submission: speaking or writing.'),
   submissionContent: z.string().describe('The content of the submission. For speaking, this should be a data URI of the audio file. For writing, this should be the text of the essay.'),
+  isSpeaking: z.boolean().optional(),
 });
 export type AIScoringAndFeedbackInput = z.infer<typeof AIScoringAndFeedbackInputSchema>;
 
@@ -27,7 +28,7 @@ const AIScoringAndFeedbackOutputSchema = z.object({
 export type AIScoringAndFeedbackOutput = z.infer<typeof AIScoringAndFeedbackOutputSchema>;
 
 export async function aiScoringAndFeedback(input: AIScoringAndFeedbackInput): Promise<AIScoringAndFeedbackOutput> {
-  return aiScoringAndFeedbackFlow(input);
+  return aiScoringAndFeedbackFlow({...input, isSpeaking: input.submissionType === 'speaking'});
 }
 
 const prompt = ai.definePrompt({
@@ -38,7 +39,7 @@ const prompt = ai.definePrompt({
 
   Here is the submission:
   {{#if submissionContent}}
-    {{#if (eq submissionType "speaking")}}
+    {{#if isSpeaking}}
       {{media url=submissionContent}}
     {{else}}
       {{{submissionContent}}}
