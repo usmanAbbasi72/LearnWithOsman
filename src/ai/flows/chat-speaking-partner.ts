@@ -15,6 +15,7 @@ const ChatMessageSchema = z.object({
     role: z.enum(['user', 'assistant']),
     content: z.string(),
 });
+type ChatMessage = z.infer<typeof ChatMessageSchema>;
 
 const ChatSpeakingPartnerInputSchema = z.object({
   userInput: z.string().describe('The user input to the AI speaking partner.'),
@@ -33,19 +34,19 @@ export async function chatWithSpeakingPartner(input: ChatSpeakingPartnerInput): 
 
 const prompt = ai.definePrompt({
   name: 'chatSpeakingPartnerPrompt',
-  input: {schema: ChatSpeakingPartnerInputSchema},
+  input: {schema: z.object({
+    userInput: z.string(),
+    formattedHistory: z.string(),
+  })},
   output: {schema: ChatSpeakingPartnerOutputSchema},
   prompt: `You are an IELTS examiner. Simulate a speaking test with the user. Ask questions and provide feedback.
 
-  Here's the conversation history:
-  {{#each conversationHistory}}
-    {{#if (this.role === "user")}}User: {{this.content}}{{/if}}
-    {{#if (this.role === "assistant")}}Assistant: {{this.content}}{{/if}}
-  {{/each}}
+Here's the conversation history:
+{{{formattedHistory}}}
 
-  User Input: {{{userInput}}}
+User Input: {{{userInput}}}
 
-  Assistant:`,
+Assistant:`,
 });
 
 const chatSpeakingPartnerFlow = ai.defineFlow(
@@ -54,8 +55,15 @@ const chatSpeakingPartnerFlow = ai.defineFlow(
     inputSchema: ChatSpeakingPartnerInputSchema,
     outputSchema: ChatSpeakingPartnerOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
+  async ({ userInput, conversationHistory }) => {
+    const formattedHistory = (conversationHistory || [])
+      .map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}`)
+      .join('\n');
+
+    const {output} = await prompt({
+        userInput,
+        formattedHistory,
+    });
     return output!;
   }
 );
