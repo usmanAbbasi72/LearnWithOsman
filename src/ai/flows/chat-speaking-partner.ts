@@ -54,6 +54,16 @@ const chatSpeakingPartnerFlow = ai.defineFlow(
     name: 'chatSpeakingPartnerFlow',
     inputSchema: ChatSpeakingPartnerInputSchema,
     outputSchema: ChatSpeakingPartnerOutputSchema,
+    flow: {
+      retries: {
+        max: 5,
+        backoff: {
+          initial: '2s',
+          factor: 2,
+          max: '60s',
+        }
+      }
+    },
   },
   async ({ userInput, conversationHistory }) => {
     const formattedHistory = (conversationHistory || [])

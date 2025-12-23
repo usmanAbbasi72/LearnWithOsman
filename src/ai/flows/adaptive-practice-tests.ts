@@ -84,6 +84,16 @@ const adaptivePracticeTestFlow = ai.defineFlow(
     name: 'adaptivePracticeTestFlow',
     inputSchema: AdaptivePracticeTestInputSchema,
     outputSchema: AdaptivePracticeTestOutputSchema,
+    flow: {
+      retries: {
+        max: 5,
+        backoff: {
+          initial: '2s',
+          factor: 2,
+          max: '60s',
+        }
+      }
+    },
   },
   async input => {
     const {output} = await prompt(input);

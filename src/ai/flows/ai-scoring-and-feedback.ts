@@ -57,11 +57,19 @@ const aiScoringAndFeedbackFlow = ai.defineFlow(
     name: 'aiScoringAndFeedbackFlow',
     inputSchema: AIScoringAndFeedbackInputSchema,
     outputSchema: AIScoringAndFeedbackOutputSchema,
+    flow: {
+      retries: {
+        max: 5,
+        backoff: {
+          initial: '2s',
+          factor: 2,
+          max: '60s',
+        }
+      }
+    },
   },
   async input => {
     const {output} = await prompt(input);
     return output!;
   }
 );
-
-    
