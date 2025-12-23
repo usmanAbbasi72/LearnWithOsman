@@ -125,7 +125,7 @@ export default function ProfilePage() {
                                 data-ai-hint="user avatar"
                             />
                             <div>
-                                <h3 className="text-lg font-semibold">{displayName}</h3>
+                                <h3 className="text-lg font-semibold">{displayName || firebaseUser?.displayName}</h3>
                                 <p className="text-sm text-muted-foreground">{firebaseUser?.email}</p>
                                 <Button variant="outline" size="sm" className="mt-2" disabled>Change Avatar</Button>
                             </div>
@@ -134,7 +134,7 @@ export default function ProfilePage() {
                             <Label htmlFor="name">Full Name</Label>
                             <Input id="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
                         </div>
-                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
                                 <Label htmlFor="level">Current Skill Level</Label>
                                 <Select value={level} onValueChange={setLevel}>
@@ -150,7 +150,7 @@ export default function ProfilePage() {
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="target-score">Target Band Score</Label>
-                                <Input id="target-score" type="number" step="0.5" value={targetBand} onChange={(e) => setTargetBand(e.target.value)} />
+                                <Input id="target-score" type="number" step="0.5" value={targetBand} onChange={(e) => setTargetBand(e.target.value)} placeholder="e.g., 7.5" />
                             </div>
                          </div>
                     </>
