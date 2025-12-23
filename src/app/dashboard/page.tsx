@@ -1,4 +1,6 @@
-import { user } from '@/lib/auth';
+'use client';
+
+import { useUser, useFirestore, useDoc } from '@/firebase';
 import { getGreeting } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,16 +8,28 @@ import Link from 'next/link';
 import { ArrowRight, BookOpen, Headphones, Mic, PencilRuler, Target, Trophy } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { recommendations } from '@/lib/data';
+import { doc } from 'firebase/firestore';
+import { UserProfile } from '@/lib/auth';
+import { Skeleton } from '@/components/ui/skeleton';
 
-const StatCard = ({ icon, title, value, footer }: { icon: React.ReactNode, title: string, value: string | number, footer: string }) => (
+const StatCard = ({ icon, title, value, footer, isLoading }: { icon: React.ReactNode, title: string, value: string | number, footer: string, isLoading?: boolean }) => (
   <Card>
     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
       <CardTitle className="text-sm font-medium">{title}</CardTitle>
       {icon}
     </CardHeader>
     <CardContent>
-      <div className="text-2xl font-bold">{value}</div>
-      <p className="text-xs text-muted-foreground">{footer}</p>
+      {isLoading ? (
+        <>
+          <Skeleton className="h-8 w-1/2 mb-1" />
+          <Skeleton className="h-4 w-3/4" />
+        </>
+      ) : (
+        <>
+          <div className="text-2xl font-bold">{value}</div>
+          <p className="text-xs text-muted-foreground">{footer}</p>
+        </>
+      )}
     </CardContent>
   </Card>
 );
@@ -28,30 +42,58 @@ const practiceLinks = [
 ];
 
 export default function DashboardPage() {
+  const { user: firebaseUser, loading: userLoading } = useUser();
+  const firestore = useFirestore();
+  const userProfileRef = firebaseUser ? doc(firestore!, 'users', firebaseUser.uid) : null;
+  const { data: userProfile, loading: profileLoading } = useDoc<UserProfile>(userProfileRef);
+
   const greeting = getGreeting();
-  const overallScore = 7.5; // Mock data
-  const progressToTarget = (overallScore / user.targetBand) * 100;
+  const isLoading = userLoading || profileLoading;
+
+  const userName = userProfile?.displayName || firebaseUser?.displayName || 'Welcome';
+  const targetBand = userProfile?.targetBand || 7.5; // Default or from profile
+  const overallScore = 7.5; // Mock data, replace with real data later
+  const progressToTarget = (overallScore / targetBand) * 100;
 
   return (
     <div className="flex-1 space-y-4">
       <div className="flex items-center justify-between space-y-2">
         <div>
-            <h2 className="text-3xl font-bold tracking-tight font-headline">{greeting}, {user.name}!</h2>
-            <p className="text-muted-foreground">Here's your dashboard for today. Keep up the great work!</p>
+            {isLoading ? (
+                <>
+                    <Skeleton className="h-9 w-64 mb-2" />
+                    <Skeleton className="h-5 w-80" />
+                </>
+            ) : (
+                <>
+                    <h2 className="text-3xl font-bold tracking-tight font-headline">{greeting}, {userName}!</h2>
+                    <p className="text-muted-foreground">Here's your dashboard for today. Keep up the great work!</p>
+                </>
+            )}
         </div>
       </div>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={<Trophy className="h-4 w-4 text-muted-foreground" />} title="Overall Score" value={overallScore} footer="Based on last 4 tests" />
-        <StatCard icon={<Target className="h-4 w-4 text-muted-foreground" />} title="Target Score" value={user.targetBand} footer="Your personal goal" />
+        <StatCard icon={<Trophy className="h-4 w-4 text-muted-foreground" />} title="Overall Score" value={overallScore} footer="Based on last 4 tests" isLoading={isLoading} />
+        <StatCard icon={<Target className="h-4 w-4 text-muted-foreground" />} title="Target Score" value={targetBand} footer="Your personal goal" isLoading={isLoading} />
         <Card className="col-span-1 lg:col-span-2">
             <CardHeader>
                 <CardTitle className="text-sm font-medium">Progress to Target</CardTitle>
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold">{progressToTarget.toFixed(1)}%</div>
-                <p className="text-xs text-muted-foreground">You're on your way to achieving your goal of {user.targetBand}!</p>
-                <Progress value={progressToTarget} className="mt-2" />
+                {isLoading ? (
+                    <>
+                        <Skeleton className="h-8 w-1/4 mb-1" />
+                        <Skeleton className="h-4 w-3/4 mb-2" />
+                        <Skeleton className="h-4 w-full" />
+                    </>
+                ) : (
+                    <>
+                        <div className="text-2xl font-bold">{progressToTarget.toFixed(1)}%</div>
+                        <p className="text-xs text-muted-foreground">You're on your way to achieving your goal of {targetBand}!</p>
+                        <Progress value={progressToTarget} className="mt-2" />
+                    </>
+                )}
             </CardContent>
         </Card>
       </div>

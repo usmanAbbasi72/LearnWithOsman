@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Tooltip,
   TooltipContent,
@@ -14,6 +14,7 @@ import {
   Gem,
   LayoutDashboard,
   LineChart,
+  LogOut,
   Mic,
   PencilRuler,
   Settings,
@@ -22,7 +23,9 @@ import {
   Presentation,
 } from 'lucide-react';
 import { Logo } from '../shared/Logo';
-import { user } from '@/lib/auth';
+import { useAuth, useUser } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { useToast } from '../ui/use-toast';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -41,6 +44,30 @@ const practiceLinks = [
 
 export default function AppSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const auth = useAuth();
+  const { toast } = useToast();
+  // We'll get premium status from the user profile later
+  const isPremium = false; 
+
+  const handleLogout = async () => {
+    if (!auth) return;
+    try {
+      await signOut(auth);
+      router.push('/login');
+      toast({
+        title: "Logged Out",
+        description: "You have been successfully logged out.",
+      });
+    } catch (error) {
+      console.error("Error signing out: ", error);
+      toast({
+        variant: 'destructive',
+        title: "Logout Failed",
+        description: "Could not log you out. Please try again.",
+      });
+    }
+  };
 
   const isActive = (href: string) => {
     if (href === '/dashboard') return pathname === href;
@@ -69,7 +96,7 @@ export default function AppSidebar() {
                 >
                   <item.icon className="h-5 w-5" />
                   <span className="sr-only">{item.label}</span>
-                  {item.premium && !user.isPremium && (
+                  {item.premium && !isPremium && (
                      <Gem className="absolute -top-2 -right-2 h-4 w-4 text-yellow-400" fill="currentColor"/>
                   )}
                 </Link>
@@ -101,7 +128,7 @@ export default function AppSidebar() {
           )}
         </nav>
         <nav className="mt-auto flex flex-col items-center gap-4 px-2 sm:py-5">
-            {!user.isPremium && (
+            {!isPremium && (
                  <Tooltip>
                  <TooltipTrigger asChild>
                    <Link
@@ -130,6 +157,18 @@ export default function AppSidebar() {
               </Link>
             </TooltipTrigger>
             <TooltipContent side="right">Settings</TooltipContent>
+          </Tooltip>
+           <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={handleLogout}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
+              >
+                <LogOut className="h-5 w-5" />
+                <span className="sr-only">Logout</span>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">Logout</TooltipContent>
           </Tooltip>
         </nav>
       </TooltipProvider>

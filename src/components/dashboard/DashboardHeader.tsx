@@ -1,7 +1,7 @@
 'use client';
-
+import React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import {
   BookOpen,
@@ -16,6 +16,7 @@ import {
   Mic,
   PencilRuler,
   Headphones,
+  LogOut,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,8 +36,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { user } from '@/lib/auth';
+import { useAuth, useUser } from '@/firebase';
 import { Logo } from '../shared/Logo';
+import { signOut } from 'firebase/auth';
+import { useToast } from '../ui/use-toast';
+import { Skeleton } from '../ui/skeleton';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -88,8 +92,35 @@ function BreadcrumbNav() {
 
 export function DashboardHeader() {
   const pathname = usePathname();
+  const router = useRouter();
+  const auth = useAuth();
+  const { toast } = useToast();
+  const { user: firebaseUser, loading: userLoading } = useUser();
+  const isPremium = false; // Replace with actual user data later
+
+  const handleLogout = async () => {
+    if (!auth) return;
+    try {
+      await signOut(auth);
+      router.push('/login');
+      toast({
+        title: "Logged Out",
+        description: "You have been successfully logged out.",
+      });
+    } catch (error) {
+      console.error("Error signing out: ", error);
+      toast({
+        variant: 'destructive',
+        title: "Logout Failed",
+        description: "Could not log you out. Please try again.",
+      });
+    }
+  };
+
   const isActive = (href: string) => pathname.startsWith(href);
   const isPracticePage = pathname.startsWith('/dashboard/practice');
+
+  const avatarUrl = firebaseUser?.photoURL || 'https://picsum.photos/seed/avatar1/100/100';
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
@@ -113,7 +144,7 @@ export function DashboardHeader() {
               >
                 <item.icon className="h-5 w-5" />
                 {item.label}
-                 {item.premium && !user.isPremium && (
+                 {item.premium && !isPremium && (
                      <Gem className="ml-auto h-4 w-4 text-yellow-400" fill="currentColor"/>
                   )}
               </Link>
@@ -141,28 +172,35 @@ export function DashboardHeader() {
       <div className="relative ml-auto flex-1 md:grow-0" />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            className="overflow-hidden rounded-full"
-          >
-            <Image
-              src={user.avatarUrl}
-              width={36}
-              height={36}
-              alt="Avatar"
+          {userLoading ? (
+             <Skeleton className="h-9 w-9 rounded-full" />
+          ) : (
+            <Button
+              variant="outline"
+              size="icon"
               className="overflow-hidden rounded-full"
-              data-ai-hint="user avatar"
-            />
-          </Button>
+            >
+              <Image
+                src={avatarUrl}
+                width={36}
+                height={36}
+                alt="Avatar"
+                className="overflow-hidden rounded-full"
+                data-ai-hint="user avatar"
+              />
+            </Button>
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuLabel>{firebaseUser?.displayName || 'My Account'}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild><Link href="/dashboard/profile">Settings</Link></DropdownMenuItem>
           <DropdownMenuItem>Support</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem asChild><Link href="/">Logout</Link></DropdownMenuItem>
+          <DropdownMenuItem onClick={handleLogout}>
+            <LogOut className="mr-2 h-4 w-4" />
+            <span>Logout</span>
+            </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </header>
