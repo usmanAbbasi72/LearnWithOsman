@@ -12,6 +12,9 @@ import { UserProfile } from '@/lib/auth';
 import { Loader2, Sparkles, Wand2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
 
 type ExamType = 'speaking' | 'listening' | 'reading' | 'writing';
 
@@ -75,8 +78,8 @@ export default function ExercisesPage() {
                         <>
                             <div className="space-y-2">
                                 <Label htmlFor="skill-level">Your Skill Level</Label>
-                                <Input id="skill-level" value={userProfile?.level || 'Not set'} disabled />
-                                {!userProfile?.level && <p className="text-xs text-muted-foreground">Set this in your <a href="/dashboard/profile" className="underline">profile</a>.</p>}
+                                <Input id="skill-level" value={userProfile?.level || 'Not set'} readOnly disabled />
+                                {!userProfile?.level && <p className="text-xs text-muted-foreground">Set this in your <Link href="/dashboard/profile" className="underline">profile</Link>.</p>}
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="exam-type">Exam Type</Label>
@@ -130,7 +133,7 @@ export default function ExercisesPage() {
                             <div className="bg-primary/10 p-4 rounded-lg">
                                 <h3 className="font-bold text-primary">Explanation</h3>
                                 <p className="text-sm text-primary/80">{result.explanation}</p>
-                                <Badge variant="secondary" className="mt-2">{result.difficultyLevel}</Badge>
+                                <Badge variant="secondary" className="mt-2 capitalize">{result.difficultyLevel}</Badge>
                             </div>
                              <div>
                                 <h3 className="font-semibold text-lg mb-2">Test Content:</h3>
@@ -154,9 +157,4 @@ export default function ExercisesPage() {
         </div>
     </div>
   );
-}
-
-// Dummy input component to avoid errors
-function Input(props: any) {
-    return <input {...props} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" />;
 }
