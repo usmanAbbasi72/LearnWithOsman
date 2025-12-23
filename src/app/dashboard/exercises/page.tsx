@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 
 type ExamType = 'speaking' | 'listening' | 'reading' | 'writing';
+type ExamBrand = 'IELTS' | 'TOEFL';
 
 export default function ExercisesPage() {
   const { user: firebaseUser, loading: userLoading } = useUser();
@@ -24,7 +25,9 @@ export default function ExercisesPage() {
   const userProfileRef = firebaseUser ? doc(firestore!, 'users', firebaseUser.uid) : null;
   const { data: userProfile, loading: profileLoading } = useDoc<UserProfile>(userProfileRef);
 
+  const [examBrand, setExamBrand] = useState<ExamBrand>('IELTS');
   const [examType, setExamType] = useState<ExamType>('speaking');
+  const [topic, setTopic] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<AdaptivePracticeTestOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +47,9 @@ export default function ExercisesPage() {
     try {
       const response = await getAdaptivePracticeTest({
         userLevel,
+        examBrand,
         examType,
+        topic: topic || undefined,
         performanceHistory: [], // Passing empty history for now
       });
       setResult(response);
@@ -82,6 +87,18 @@ export default function ExercisesPage() {
                                 {!userProfile?.level && <p className="text-xs text-muted-foreground">Set this in your <Link href="/dashboard/profile" className="underline">profile</Link>.</p>}
                             </div>
                             <div className="space-y-2">
+                                <Label htmlFor="exam-brand">Exam Brand</Label>
+                                <Select value={examBrand} onValueChange={(value) => setExamBrand(value as ExamBrand)} disabled={isLoading || !userProfile?.level}>
+                                    <SelectTrigger id="exam-brand">
+                                        <SelectValue placeholder="Select a brand" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="IELTS">IELTS</SelectItem>
+                                        <SelectItem value="TOEFL">TOEFL</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
                                 <Label htmlFor="exam-type">Exam Type</Label>
                                 <Select value={examType} onValueChange={(value) => setExamType(value as ExamType)} disabled={isLoading || !userProfile?.level}>
                                     <SelectTrigger id="exam-type">
@@ -94,6 +111,10 @@ export default function ExercisesPage() {
                                         <SelectItem value="listening">Listening</SelectItem>
                                     </SelectContent>
                                 </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="topic">Topic (Optional)</Label>
+                                <Input id="topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g., Environmental Issues" disabled={isLoading || !userProfile?.level} />
                             </div>
                         </>
                     )}

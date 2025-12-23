@@ -15,9 +15,16 @@ const AdaptivePracticeTestInputSchema = z.object({
   userLevel: z
     .enum(['beginner', 'intermediate', 'advanced'])
     .describe('The current skill level of the user.'),
+  examBrand: z
+    .enum(['IELTS', 'TOEFL'])
+    .describe('The brand of the exam, e.g. IELTS or TOEFL.'),
   examType: z
     .enum(['speaking', 'listening', 'reading', 'writing'])
     .describe('The type of exam the user wants to practice.'),
+  topic: z
+    .string()
+    .optional()
+    .describe('A specific topic for the test, e.g. "space exploration" or "environmental issues"'),
   performanceHistory: z
     .array(z.number())
     .describe(
@@ -52,11 +59,17 @@ const prompt = ai.definePrompt({
 You will generate a practice test based on the user's skill level, exam type, and performance history.
 
 Consider the following:
+* Exam Brand: {{{examBrand}}}
 * User Level: {{{userLevel}}}
 * Exam Type: {{{examType}}}
+{{#if topic}}
+* Topic: {{{topic}}}
+{{/if}}
 * Performance History: {{{performanceHistory}}}
 
 Generate a test that is appropriate for the user's current skill level and focuses on areas where they need the most improvement.
+
+If the user provides a topic, the test should be about that topic.
 
 Explanation: Explain why this test was chosen for the user.
 Test Content: The content of the practice test.
