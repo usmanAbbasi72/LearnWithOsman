@@ -18,6 +18,7 @@ import Link from 'next/link';
 
 type ExamType = 'speaking' | 'listening' | 'reading' | 'writing';
 type ExamBrand = 'IELTS' | 'TOEFL';
+type UserLevel = 'beginner' | 'intermediate' | 'advanced';
 
 export default function ExercisesPage() {
   const { user: firebaseUser, loading: userLoading } = useUser();
@@ -27,16 +28,15 @@ export default function ExercisesPage() {
 
   const [examBrand, setExamBrand] = useState<ExamBrand>('IELTS');
   const [examType, setExamType] = useState<ExamType>('speaking');
+  const [userLevel, setUserLevel] = useState<UserLevel>('beginner');
   const [topic, setTopic] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<AdaptivePracticeTestOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleGenerateTest = async () => {
-    const userLevel = userProfile?.level?.toLowerCase() as 'beginner' | 'intermediate' | 'advanced' | undefined;
-    
     if (!userLevel) {
-        setError("Please set your skill level in your profile first.");
+        setError("Please select a skill level.");
         return;
     }
 
@@ -78,17 +78,28 @@ export default function ExercisesPage() {
                             <Skeleton className="h-10 w-full" />
                             <Skeleton className="h-5 w-24" />
                             <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-5 w-24" />
+                            <Skeleton className="h-10 w-full" />
                         </div>
                     ) : (
                         <>
                             <div className="space-y-2">
-                                <Label htmlFor="skill-level">Your Skill Level</Label>
-                                <Input id="skill-level" value={userProfile?.level || 'Not set'} readOnly disabled />
-                                {!userProfile?.level && <p className="text-xs text-muted-foreground">Set this in your <Link href="/dashboard/profile" className="underline">profile</Link>.</p>}
+                                <Label htmlFor="skill-level">Skill Level</Label>
+                                <Select value={userLevel} onValueChange={(value) => setUserLevel(value as UserLevel)} disabled={isLoading}>
+                                    <SelectTrigger id="skill-level">
+                                        <SelectValue placeholder="Select a level" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="beginner">Beginner</SelectItem>
+                                        <SelectItem value="intermediate">Intermediate</SelectItem>
+                                        <SelectItem value="advanced">Advanced</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                {userProfile?.level && <p className="text-xs text-muted-foreground">Your profile level is <span className="font-semibold">{userProfile.level}</span>. Set in <Link href="/dashboard/profile" className="underline">profile</Link>.</p>}
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="exam-brand">Exam Brand</Label>
-                                <Select value={examBrand} onValueChange={(value) => setExamBrand(value as ExamBrand)} disabled={isLoading || !userProfile?.level}>
+                                <Select value={examBrand} onValueChange={(value) => setExamBrand(value as ExamBrand)} disabled={isLoading}>
                                     <SelectTrigger id="exam-brand">
                                         <SelectValue placeholder="Select a brand" />
                                     </SelectTrigger>
@@ -100,7 +111,7 @@ export default function ExercisesPage() {
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="exam-type">Exam Type</Label>
-                                <Select value={examType} onValueChange={(value) => setExamType(value as ExamType)} disabled={isLoading || !userProfile?.level}>
+                                <Select value={examType} onValueChange={(value) => setExamType(value as ExamType)} disabled={isLoading}>
                                     <SelectTrigger id="exam-type">
                                         <SelectValue placeholder="Select an exam type" />
                                     </SelectTrigger>
@@ -114,11 +125,11 @@ export default function ExercisesPage() {
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="topic">Topic (Optional)</Label>
-                                <Input id="topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g., Environmental Issues" disabled={isLoading || !userProfile?.level} />
+                                <Input id="topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g., Environmental Issues" disabled={isLoading} />
                             </div>
                         </>
                     )}
-                    <Button onClick={handleGenerateTest} disabled={isLoading || pageLoading || !userProfile?.level} className="w-full">
+                    <Button onClick={handleGenerateTest} disabled={isLoading || pageLoading} className="w-full">
                         {isLoading ? <Loader2 className="animate-spin" /> : <Wand2 />}
                         {isLoading ? 'Generating Test...' : 'Generate Test'}
                     </Button>
