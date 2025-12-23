@@ -4,8 +4,9 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Loader2, Mic, Send, Sparkles, User } from 'lucide-react';
-import { chatWithSpeakingPartner, ChatSpeakingPartnerInput } from '@/ai/flows/chat-speaking-partner';
+import { Loader2, Mic, Send, Sparkles, User, Square } from 'lucide-react';
+import { chatWithSpeakingPartner } from '@/ai/flows/chat-speaking-partner';
+import { aiScoringAndFeedback } from '@/ai/flows/ai-scoring-and-feedback';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
@@ -25,10 +26,14 @@ export default function AIPartnerPage() {
   const { user: firebaseUser } = useUser();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-  const handleSendMessage = async () => {
-    if (!userInput.trim()) return;
+  const [isRecording, setIsRecording] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
-    const newConversation: ChatMessage[] = [...conversation, { role: 'user', content: userInput }];
+  const handleSendMessage = async (message: string) => {
+    if (!message.trim()) return;
+
+    const newConversation: ChatMessage[] = [...conversation, { role: 'user', content: message }];
     setConversation(newConversation);
     setUserInput('');
     setIsLoading(true);
@@ -36,7 +41,7 @@ export default function AIPartnerPage() {
 
     try {
       const response = await chatWithSpeakingPartner({
-        userInput: userInput,
+        userInput: message,
         conversationHistory: newConversation.slice(0, -1),
       });
 
@@ -48,6 +53,57 @@ export default function AIPartnerPage() {
       setIsLoading(false);
     }
   };
+
+  const handleToggleRecording = async () => {
+    if (isRecording) {
+      mediaRecorderRef.current?.stop();
+      setIsRecording(false);
+    } else {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorderRef.current = new MediaRecorder(stream);
+        mediaRecorderRef.current.ondataavailable = (event) => {
+          audioChunksRef.current.push(event.data);
+        };
+        mediaRecorderRef.current.onstop = async () => {
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          audioChunksRef.current = [];
+          
+          const reader = new FileReader();
+          reader.readAsDataURL(audioBlob);
+          reader.onloadend = async () => {
+            const base64Audio = reader.result as string;
+            setIsLoading(true);
+            try {
+              const { feedback } = await aiScoringAndFeedback({
+                submissionType: 'speaking',
+                submissionContent: base64Audio
+              });
+              // The 'feedback' from the scoring flow is the transcription
+              if (feedback) {
+                await handleSendMessage(feedback);
+              } else {
+                setError("Could not transcribe audio. Please try again.");
+              }
+            } catch (err) {
+              console.error(err);
+              setError("Failed to process audio. Please try again.");
+            } finally {
+              setIsLoading(false);
+            }
+          };
+           // Stop all tracks on the stream to release the microphone
+          stream.getTracks().forEach(track => track.stop());
+        };
+        mediaRecorderRef.current.start();
+        setIsRecording(true);
+      } catch (err) {
+        console.error("Error accessing microphone:", err);
+        setError("Could not access microphone. Please ensure you have given permission.");
+      }
+    }
+  };
+
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -123,20 +179,24 @@ export default function AIPartnerPage() {
             )}
             <div className="mt-4 flex gap-2">
                 <Input 
-                    placeholder="Type your response..."
+                    placeholder="Type your response or use the microphone..."
                     value={userInput}
                     onChange={(e) => setUserInput(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && !isLoading && handleSendMessage()}
-                    disabled={isLoading}
+                    onKeyDown={(e) => e.key === 'Enter' && !isLoading && handleSendMessage(userInput)}
+                    disabled={isLoading || isRecording}
                     className="flex-1"
                 />
-                <Button onClick={handleSendMessage} disabled={isLoading}>
+                <Button onClick={() => handleSendMessage(userInput)} disabled={isLoading || isRecording}>
                     {isLoading ? <Loader2 className="animate-spin" /> : <Send />}
                 </Button>
-                <Button variant="outline" size="icon" disabled={isLoading}><Mic /></Button>
+                <Button variant={isRecording ? "destructive" : "outline"} size="icon" onClick={handleToggleRecording} disabled={isLoading}>
+                  {isRecording ? <Square /> : <Mic />}
+                </Button>
             </div>
         </CardContent>
       </Card>
     </div>
   );
 }
+
+    

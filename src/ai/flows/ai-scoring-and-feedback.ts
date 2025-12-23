@@ -22,8 +22,8 @@ const AIScoringAndFeedbackInputSchema = z.object({
 export type AIScoringAndFeedbackInput = z.infer<typeof AIScoringAndFeedbackInputSchema>;
 
 const AIScoringAndFeedbackOutputSchema = z.object({
-  bandScore: z.number().describe('The overall band score (0-9) assigned by the AI.'),
-  feedback: z.string().describe('Detailed feedback on the submission, including areas for improvement.'),
+  bandScore: z.number().describe('The overall band score (0-9) assigned by the AI. This is only applicable for writing. For speaking, this is the transcription of the audio, so return 0.'),
+  feedback: z.string().describe('Detailed feedback on the submission, including areas for improvement. For speaking submissions, this should be the transcription of the audio.'),
 });
 export type AIScoringAndFeedbackOutput = z.infer<typeof AIScoringAndFeedbackOutputSchema>;
 
@@ -35,18 +35,20 @@ const prompt = ai.definePrompt({
   name: 'aiScoringAndFeedbackPrompt',
   input: {schema: AIScoringAndFeedbackInputSchema},
   output: {schema: AIScoringAndFeedbackOutputSchema},
-  prompt: `You are an IELTS examiner. You will receive a {{submissionType}} submission from a student and provide a band score (0-9) and feedback on areas for improvement.
+  prompt: `You are an IELTS examiner. You will receive a {{submissionType}} submission from a student.
+
+  If the submission type is 'writing', you will provide a band score (0-9) and feedback on areas for improvement.
+  
+  If the submission type is 'speaking', you will transcribe the audio and provide the transcription as the feedback. Set the band score to 0.
 
   Here is the submission:
-  {{#if submissionContent}}
-    {{#if isSpeaking}}
-      {{media url=submissionContent}}
-    {{else}}
-      {{{submissionContent}}}
-    {{/if}}
+  {{#if isSpeaking}}
+    {{media url=submissionContent}}
+  {{else}}
+    {{{submissionContent}}}
   {{/if}}
   
-  Provide the band score and feedback in a structured format.
+  Provide the output in the specified JSON format.
   `,
 });
 
@@ -61,3 +63,5 @@ const aiScoringAndFeedbackFlow = ai.defineFlow(
     return output!;
   }
 );
+
+    
