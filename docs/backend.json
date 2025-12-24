@@ -50,10 +50,32 @@
             "date": { "type": "string", "format": "date-time" },
             "score": { "type": "number" },
             "feedback": { "type": "string" },
-            "testContent": { "type": "string" },
+            "content": {
+                "type": "object",
+                "properties": {
+                    "essayText": { "type": "string" },
+                    "timeLimitSeconds": { "type": "number" },
+                    "questions": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "questionText": { "type": "string" },
+                                "options": { "type": "array", "items": { "type": "string" } },
+                                "correctAnswer": { "type": "string" }
+                            }
+                        }
+                    },
+                    "difficultyLevel": { "type": "string" },
+                    "explanation": { "type": "string" }
+                }
+            },
+            "userAnswers": { "type": "object" },
+            "status": { "type": "string", "enum": ["not_started", "in_progress", "completed"] },
+            "completedAt": { "type": "string", "format": "date-time"},
             "examBrand": { "type": "string", "enum": ["IELTS", "TOEFL"]}
         },
-        "required": ["userId", "type", "date", "score"]
+        "required": ["userId", "type", "date", "score", "status"]
     },
     "recommendation": {
         "title": "Learning Recommendation",
@@ -78,7 +100,7 @@
       },
       "description": "Stores public profile information for each user."
     },
-    "/users/{userId}/tests": {
+    "/users/{userId}/tests/{testId}": {
         "schema": {
             "$ref": "#/entities/practiceTest"
         },

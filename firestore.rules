@@ -7,7 +7,7 @@ service cloud.firestore {
     }
 
     match /users/{userId}/tests/{testId} {
-      allow read, list, create: if request.auth.uid == userId;
+      allow read, list, create, update: if request.auth.uid == userId;
     }
 
     match /users/{userId}/recommendations/{recommendationId} {
