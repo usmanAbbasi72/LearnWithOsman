@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -33,8 +34,16 @@ const AdaptivePracticeTestInputSchema = z.object({
 });
 export type AdaptivePracticeTestInput = z.infer<typeof AdaptivePracticeTestInputSchema>;
 
+const QuestionSchema = z.object({
+  questionText: z.string(),
+  options: z.array(z.string()),
+  correctAnswer: z.string(),
+});
+
 const AdaptivePracticeTestOutputSchema = z.object({
-  testContent: z.string().describe('The content of the practice test.'),
+  essayText: z.string().describe("The full text of the reading comprehension essay."),
+  timeLimitSeconds: z.number().describe("The time limit in seconds for reading the essay."),
+  questions: z.array(QuestionSchema).describe("An array of multiple-choice questions about the essay."),
   difficultyLevel: z
     .enum(['beginner', 'intermediate', 'advanced'])
     .describe('The difficulty level of the test.'),
@@ -42,6 +51,7 @@ const AdaptivePracticeTestOutputSchema = z.object({
     .string()
     .describe('An explanation of why this test was chosen for the user.'),
 });
+
 export type AdaptivePracticeTestOutput = z.infer<typeof AdaptivePracticeTestOutputSchema>;
 
 export async function getAdaptivePracticeTest(
@@ -57,25 +67,19 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert in creating adaptive practice tests for IELTS and TOEFL preparation.
 
 You will generate a practice test based on the user's skill level, exam type, and performance history.
+The output must be a JSON object that strictly adheres to the provided schema.
 
-Consider the following:
-* Exam Brand: {{{examBrand}}}
-* User Level: {{{userLevel}}}
-* Exam Type: {{{examType}}}
+Generate a {{userLevel}} level reading comprehension test for the {{examBrand}} exam type.
 {{#if topic}}
-* Topic: {{{topic}}}
+The test should be about the topic: {{{topic}}}.
 {{/if}}
-* Performance History: {{{performanceHistory}}}
 
-Generate a test that is appropriate for the user's current skill level and focuses on areas where they need the most improvement.
-
-If the user provides a topic, the test should be about that topic.
-
-Explanation: Explain why this test was chosen for the user.
-Test Content: The content of the practice test.
-Difficulty Level: The difficulty level of the test.
-
-Output in JSON format.
+The response must be a JSON object with the following structure:
+- "essayText": A reading passage of 3-4 paragraphs.
+- "timeLimitSeconds": A reasonable time limit in seconds for reading the essay (e.g., 180 for intermediate).
+- "questions": An array of 3-4 multiple-choice questions based on the essay. Each question object should have "questionText", an array of "options", and the "correctAnswer".
+- "difficultyLevel": The difficulty level of the generated test.
+- "explanation": A brief explanation of why this test was chosen for the user.
 `,
 });
 
