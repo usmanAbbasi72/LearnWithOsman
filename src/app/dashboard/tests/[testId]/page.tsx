@@ -26,6 +26,7 @@ type PracticeTest = {
   status: 'not_started' | 'in_progress' | 'completed';
   content: AdaptivePracticeTestOutput;
   userAnswers?: UserAnswer;
+  examBrand?: string;
 };
 
 export default function TestPage() {
@@ -49,6 +50,17 @@ export default function TestPage() {
   const [stage, setStage] = useState<TestStage>('loading');
   const [timeLeft, setTimeLeft] = useState(0);
   const [userAnswers, setUserAnswers] = useState<UserAnswer>({});
+
+  const score = useMemo(() => {
+    if (!testData || !testData.content) return 0;
+     let correctCount = 0;
+      testData.content.questions.forEach((q, i) => {
+          if ((userAnswers[i] || testData.userAnswers?.[i]) === q.correctAnswer) {
+              correctCount++;
+          }
+      });
+      return (correctCount / testData.content.questions.length) * 9;
+  }, [testData, userAnswers]);
 
   // Set initial state from Firestore data
   useEffect(() => {
@@ -146,18 +158,6 @@ export default function TestPage() {
       </Alert>
     );
   }
-
-  const score = useMemo(() => {
-      if (!testData || !testData.content) return 0;
-       let correctCount = 0;
-        testData.content.questions.forEach((q, i) => {
-            if ((userAnswers[i] || testData.userAnswers?.[i]) === q.correctAnswer) {
-                correctCount++;
-            }
-        });
-        return (correctCount / testData.content.questions.length) * 9;
-  }, [testData, userAnswers]);
-
 
   const renderContent = () => {
     switch (stage) {
