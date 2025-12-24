@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getAdaptivePracticeTest, AdaptivePracticeTestOutput } from '@/ai/flows/adaptive-practice-tests';
-import { Loader2, Sparkles, Wand2 } from 'lucide-react';
+import { Loader2, Sparkles, Wand2, BookOpen } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -83,7 +83,7 @@ export default function ReadingPracticePage() {
             </Card>
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="lg-col-span-2">
             <Card className="min-h-[500px]">
                 <CardHeader>
                     <CardTitle className="font-headline text-2xl flex items-center gap-2">
