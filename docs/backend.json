@@ -23,13 +23,53 @@
           "type": "string",
           "format": "date-time",
           "description": "The date and time the user profile was created."
+        },
+        "targetBand": {
+            "type": "number",
+            "description": "The user's target band score for exams."
+        },
+        "level": {
+            "type": "string",
+            "enum": ["Beginner", "Intermediate", "Advanced"],
+            "description": "The user's self-assessed skill level."
+        },
+        "isPremium": {
+            "type": "boolean",
+            "description": "Indicates if the user has a premium subscription."
         }
       },
       "required": ["displayName", "email", "createdAt"]
+    },
+    "practiceTest": {
+        "title": "Practice Test",
+        "description": "Represents a completed practice test session.",
+        "type": "object",
+        "properties": {
+            "userId": { "type": "string", "description": "The ID of the user who took the test." },
+            "type": { "type": "string", "enum": ["Speaking", "Writing", "Reading", "Listening"]},
+            "date": { "type": "string", "format": "date-time" },
+            "score": { "type": "number" },
+            "feedback": { "type": "string" },
+            "testContent": { "type": "string" },
+            "examBrand": { "type": "string", "enum": ["IELTS", "TOEFL"]}
+        },
+        "required": ["userId", "type", "date", "score"]
+    },
+    "recommendation": {
+        "title": "Learning Recommendation",
+        "description": "A personalized learning recommendation for a user.",
+        "type": "object",
+        "properties": {
+            "userId": { "type": "string" },
+            "title": { "type": "string" },
+            "description": { "type": "string" },
+            "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["userId", "title", "description", "createdAt"]
     }
   },
   "auth": {
-    "providers": ["anonymous"]
+    "providers": ["anonymous", "email"]
   },
   "firestore": {
     "/users/{userId}": {
@@ -37,6 +77,18 @@
         "$ref": "#/entities/userProfile"
       },
       "description": "Stores public profile information for each user."
+    },
+    "/users/{userId}/tests": {
+        "schema": {
+            "$ref": "#/entities/practiceTest"
+        },
+        "description": "Stores practice test results for each user."
+    },
+    "/users/{userId}/recommendations": {
+        "schema": {
+            "$ref": "#/entities/recommendation"
+        },
+        "description": "Stores personalized learning recommendations for each user."
     }
   }
 }

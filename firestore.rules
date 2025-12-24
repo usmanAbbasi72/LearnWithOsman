@@ -3,8 +3,15 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{userId} {
-      allow read, update: if request.auth.uid == userId;
-      allow create: if request.auth.uid == userId;
+      allow read, update, create: if request.auth.uid == userId;
+    }
+
+    match /users/{userId}/tests/{testId} {
+      allow read, list, create: if request.auth.uid == userId;
+    }
+
+    match /users/{userId}/recommendations/{recommendationId} {
+      allow read, list, create: if request.auth.uid == userId;
     }
   }
 }

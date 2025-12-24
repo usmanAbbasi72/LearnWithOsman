@@ -1,16 +1,16 @@
 'use client';
 
-import { useUser, useFirestore, useDoc } from '@/firebase';
+import { useUser, useFirestore, useDoc, useCollection } from '@/firebase';
 import { getGreeting } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Headphones, Mic, PencilRuler, Target, Trophy } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
-import { recommendations } from '@/lib/data';
-import { doc } from 'firebase/firestore';
+import { collection, doc, query, orderBy, limit } from 'firebase/firestore';
 import { UserProfile } from '@/lib/auth';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useMemo } from 'react';
 
 const StatCard = ({ icon, title, value, footer, isLoading }: { icon: React.ReactNode, title: string, value: string | number, footer: string, isLoading?: boolean }) => (
   <Card>
@@ -41,18 +41,36 @@ const practiceLinks = [
     { href: '/dashboard/practice/reading', icon: <BookOpen className="size-6 text-primary" />, title: 'Reading', description: 'Improve your reading speed and accuracy.' },
 ];
 
+type Recommendation = { id: string; title: string; description: string; };
+
 export default function DashboardPage() {
   const { user: firebaseUser, loading: userLoading } = useUser();
   const firestore = useFirestore();
-  const userProfileRef = firebaseUser ? doc(firestore!, 'users', firebaseUser.uid) : null;
+
+  const userProfileRef = useMemo(() => (firestore && firebaseUser) ? doc(firestore, 'users', firebaseUser.uid) : null, [firestore, firebaseUser]);
   const { data: userProfile, loading: profileLoading } = useDoc<UserProfile>(userProfileRef);
 
+  const testsRef = useMemo(() => (firestore && firebaseUser) ? collection(firestore, 'users', firebaseUser.uid, 'tests') : null, [firestore, firebaseUser]);
+  const recentTestsQuery = useMemo(() => testsRef ? query(testsRef, orderBy('date', 'desc'), limit(4)) : null, [testsRef]);
+  const { data: recentTests, loading: testsLoading } = useCollection<{id: string; score: number}>(recentTestsQuery);
+
+  const recommendationsRef = useMemo(() => (firestore && firebaseUser) ? collection(firestore, 'users', firebaseUser.uid, 'recommendations') : null, [firestore, firebaseUser]);
+  const recommendationsQuery = useMemo(() => recommendationsRef ? query(recommendationsRef, orderBy('createdAt', 'desc'), limit(4)) : null, [recommendationsRef]);
+  const { data: recommendations, loading: recommendationsLoading } = useCollection<Recommendation>(recommendationsQuery);
+
+
   const greeting = getGreeting();
-  const isLoading = userLoading || profileLoading;
+  const isLoading = userLoading || profileLoading || testsLoading || recommendationsLoading;
 
   const userName = userProfile?.displayName || firebaseUser?.displayName || 'Welcome';
-  const targetBand = userProfile?.targetBand || 7.5; // Default or from profile
-  const overallScore = 7.5; // Mock data, replace with real data later
+  const targetBand = userProfile?.targetBand || 7.5;
+  
+  const overallScore = useMemo(() => {
+      if (!recentTests || recentTests.length === 0) return 0;
+      const total = recentTests.reduce((sum, test) => sum + test.score, 0);
+      return (total / recentTests.length);
+  }, [recentTests]);
+
   const progressToTarget = (overallScore / targetBand) * 100;
 
   return (
@@ -74,7 +92,7 @@ export default function DashboardPage() {
       </div>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={<Trophy className="h-4 w-4 text-muted-foreground" />} title="Overall Score" value={overallScore} footer="Based on last 4 tests" isLoading={isLoading} />
+        <StatCard icon={<Trophy className="h-4 w-4 text-muted-foreground" />} title="Overall Score" value={overallScore.toFixed(1)} footer={`Based on last ${recentTests?.length || 0} tests`} isLoading={isLoading} />
         <StatCard icon={<Target className="h-4 w-4 text-muted-foreground" />} title="Target Score" value={targetBand} footer="Your personal goal" isLoading={isLoading} />
         <Card className="col-span-1 lg:col-span-2">
             <CardHeader>
@@ -122,12 +140,17 @@ export default function DashboardPage() {
 
         <Card className="col-span-1 lg:col-span-3">
           <CardHeader>
-            <CardTitle className="font-headline">{recommendations.title}</CardTitle>
-            <CardDescription>{recommendations.introduction}</CardDescription>
+            <CardTitle className="font-headline">Your Personalized Plan</CardTitle>
+            <CardDescription>Based on your goals and habits, here's a plan to get you started.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {recommendations.points.map((rec, index) => (
-                <div key={index} className="flex items-start">
+            {isLoading && (
+              <div className="space-y-4">
+                {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+              </div>
+            )}
+            {!isLoading && recommendations && recommendations.map((rec, index) => (
+                <div key={rec.id} className="flex items-start">
                     <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary mr-3 mt-1">
                       <span className="font-bold text-xs text-primary-foreground">{index + 1}</span>
                     </div>
@@ -137,9 +160,14 @@ export default function DashboardPage() {
                     </div>
                 </div>
             ))}
-            <Button variant="outline" className="w-full mt-4">
-                View all exercises
-                <ArrowRight className="size-4 ml-2" />
+            {!isLoading && (!recommendations || recommendations.length === 0) && (
+              <p className="text-sm text-muted-foreground">No recommendations yet. Complete some tests to get started!</p>
+            )}
+            <Button variant="outline" className="w-full mt-4" asChild>
+                <Link href="/dashboard/exercises">
+                    View all exercises
+                    <ArrowRight className="size-4 ml-2" />
+                </Link>
             </Button>
           </CardContent>
         </Card>
